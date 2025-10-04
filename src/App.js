@@ -3,13 +3,32 @@ import React, { useState } from 'react';
 function App() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [responseMsg, setResponseMsg] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Username:', username);
-    console.log('Password:', password);
-    alert(`Login attempt: ${username}`);
-    // Here you can add API call logic later
+
+    try {
+      const res = await fetch('http://127.0.0.1:8000/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ username, password }),
+      });
+
+      const data = await res.json();
+
+      if (res.status === 403) {
+        // Blocked by SQLi middleware
+        setResponseMsg(`Blocked: ${data.reason}`);
+      } else {
+        setResponseMsg(`Success: ${JSON.stringify(data)}`);
+      }
+    } catch (err) {
+      console.error('Error:', err);
+      setResponseMsg('Network error');
+    }
   };
 
   return (
@@ -46,6 +65,9 @@ function App() {
                   Login
                 </button>
               </form>
+              {responseMsg && (
+                <div className="alert alert-info mt-3">{responseMsg}</div>
+              )}
             </div>
           </div>
         </div>
